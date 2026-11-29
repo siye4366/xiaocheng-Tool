@@ -32,6 +32,12 @@ fun formatShort(ms: Long): String {
     return String.format("%d月%d日 %02d:%02d", t.monthValue, t.dayOfMonth, t.hour, t.minute)
 }
 
+/** 11月25日 · 周二 19:00 */
+fun formatShortWithWeek(ms: Long): String {
+    val t = toLocal(ms)
+    return String.format("%d月%d日 · %s %02d:%02d", t.monthValue, t.dayOfMonth, dayOfWeekCn(ms), t.hour, t.minute)
+}
+
 fun formatTime(ms: Long): String {
     val t = toLocal(ms)
     return String.format("%02d:%02d", t.hour, t.minute)

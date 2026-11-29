@@ -669,7 +669,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val current = runCatching {
                     getApplication<Application>().packageManager
                         .getPackageInfo(getApplication<Application>().packageName, 0).versionName
-                }.getOrNull() ?: "1.4.1"
+                }.getOrNull() ?: "1.4.2"
                 val info = updateChecker.check(current)
                 updateCheck = if (info == null) {
                     UpdateCheckState(show = true, latest = current)
@@ -1222,6 +1222,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleDone(id: String) {
         repo.toggleDone(id)
+    }
+
+    fun resetAllData() {
+        repo.clear()
+        prefs.clearAll()
+        runCatching {
+            getApplication<Application>().cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        }
+        userName = "同学"
+        apiBase = "https://api.deepseek.com/v1"
+        apiKey = ""
+        apiModel = "deepseek-chat"
+        activeProfileId = ""
+        apiProfiles = emptyList()
+        autoApi = false
+        useLocalEngine = true
+        aiMode = "classic"
+        aiRequirements = ""
+        autoApplyActions = true
+        webSearchEnabled = true
+        chatMessages = emptyList()
+        chatLoading = false
+        chatError = null
+        pendingActions = emptyList()
+        pendingDescriptions = emptyList()
+        aiState = AiUiState()
+        updateState = UpdateUiState()
+        updateCheck = UpdateCheckState()
+        quotaState = QuotaUiState()
+        diagnostics.clear()
+        toast = "已清空全部数据"
     }
 
     fun clearEvents() {

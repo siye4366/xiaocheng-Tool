@@ -86,7 +86,7 @@ import com.xiaocheng.app.ui.theme.SoftPine
 import com.xiaocheng.app.ui.theme.categoryColor
 import com.xiaocheng.app.util.deadlineCountdownText
 import com.xiaocheng.app.util.startCountdownText
-import com.xiaocheng.app.util.formatShort
+import com.xiaocheng.app.util.formatShortWithWeek
 import com.xiaocheng.app.util.greeting
 import com.xiaocheng.app.util.todayLabel
 import kotlinx.coroutines.delay
@@ -528,12 +528,12 @@ private fun EventCard(
                     Spacer(Modifier.height(7.dp))
                     Metaline(
                         color = if (expired || done) Muted else accent,
-                        text = (if (event.deadlineAt != null) "截止 " else "时间 ") + formatShort(due),
+                        text = (if (event.deadlineAt != null) "截止 " else "时间 ") + formatShortWithWeek(due),
                     )
                 }
                 if (event.startAt != null && event.deadlineAt != null) {
                     Spacer(Modifier.height(3.dp))
-                    Metaline(color = Muted, text = "活动 " + formatShort(event.startAt!!))
+                    Metaline(color = Muted, text = "活动 " + formatShortWithWeek(event.startAt!!))
                 }
                 if (event.location.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))

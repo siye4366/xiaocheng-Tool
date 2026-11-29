@@ -189,13 +189,13 @@ fun ProfileScreen(vm: MainViewModel) {
         Spacer(Modifier.height(18.dp))
         SectionHeader("日程工具", -1, muted = false)
         SettingRow(
-            icon = Icons.Filled.Share,
+            icon = Icons.Filled.DateRange,
             title = "导出 .ics 日历",
             subtitle = "提前 30 分钟提醒",
             onClick = { showExport = true },
         )
         SettingRow(
-            icon = Icons.Filled.DateRange,
+            icon = Icons.Filled.Share,
             title = "导入 / 导出",
             subtitle = "选择日程，跨设备转移",
             onClick = { transferMode = "choose" },
@@ -211,8 +211,8 @@ fun ProfileScreen(vm: MainViewModel) {
         )
         SettingRow(
             icon = Icons.Filled.Refresh,
-            title = "清空全部日程",
-            subtitle = "共 " + events.size + " 条",
+            title = "清空全部数据",
+            subtitle = "恢复默认，不可撤销",
             onClick = { confirmClear = true },
             danger = true,
         )
@@ -222,7 +222,7 @@ fun ProfileScreen(vm: MainViewModel) {
         SettingRow(
             icon = Icons.Filled.Refresh,
             title = "检查更新",
-            subtitle = "当前 1.4.1",
+            subtitle = "当前 1.4.2",
             onClick = { vm.checkForUpdates() },
         )
         Spacer(Modifier.height(30.dp))
@@ -315,10 +315,10 @@ fun ProfileScreen(vm: MainViewModel) {
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("清空全部日程？") },
-            text = { Text("所有手动添加和 AI 提取的日程都会被删除，此操作不可撤销。") },
+            title = { Text("清空全部数据？") },
+            text = { Text("日程、昵称、AI 配置、日志和缓存都会删除，恢复初始状态；此操作不可撤销。") },
             confirmButton = {
-                TextButton(onClick = { vm.clearEvents(); confirmClear = false }) { Text("清空", color = Coral) }
+                TextButton(onClick = { vm.resetAllData(); confirmClear = false }) { Text("清空全部", color = Coral) }
             },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } },
         )
@@ -915,13 +915,13 @@ private fun UpdateCheckDialog(vm: MainViewModel, context: Context) {
                     state.checking -> Text("检查中…", color = Muted)
                     state.error != null -> Text(state.error, color = Coral)
                     state.isNew -> {
-                        Text("当前 1.4.1 → v" + (state.latest ?: ""), style = MaterialTheme.typography.bodyMedium)
+                        Text("当前 1.4.2 → v" + (state.latest ?: ""), style = MaterialTheme.typography.bodyMedium)
                         if (state.notes.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(state.notes.take(600), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                     }
-                    else -> Text("当前已是最新版本 " + (state.latest ?: "1.4.1") + "。")
+                    else -> Text("当前已是最新版本 " + (state.latest ?: "1.4.2") + "。")
                 }
             }
         },

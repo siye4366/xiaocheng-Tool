@@ -86,6 +86,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("seeded", false)
         set(value) { sp.edit().putBoolean("seeded", value).apply() }
 
+    /** 恢复初始状态；seed 置为 true，避免重启后又自动生成示例。 */
+    fun clearAll() {
+        sp.edit().clear().putBoolean("seeded", true).apply()
+    }
+
     fun loadEvents(): List<ScheduleEvent> {
         val raw = sp.getString("events", "[]") ?: "[]"
         return runCatching {
@@ -116,7 +121,4 @@ class Prefs(context: Context) {
         sp.edit().putString("snapshots", obj.toString()).apply()
     }
 
-    fun clearAll() {
-        sp.edit().clear().apply()
-    }
 }
