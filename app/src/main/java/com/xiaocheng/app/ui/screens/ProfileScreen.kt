@@ -173,14 +173,14 @@ fun ProfileScreen(vm: MainViewModel) {
         Spacer(Modifier.height(20.dp))
         SectionHeader("AI", -1, muted = false)
         SettingRow(
-            icon = Icons.Filled.Settings,
+            icon = Icons.Filled.Build,
             title = "AI 配置",
             subtitle = if (vm.hasApiKey) "已配置 · " + vm.apiModel else "未配置",
             onClick = { showApi = true },
             accent = vm.hasApiKey,
         )
         SettingRow(
-            icon = Icons.Filled.Build,
+            icon = Icons.Filled.Settings,
             title = "功能设置",
             subtitle = "模式、要求",
             onClick = { showFeatures = true },
