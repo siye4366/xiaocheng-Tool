@@ -669,7 +669,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val current = runCatching {
                     getApplication<Application>().packageManager
                         .getPackageInfo(getApplication<Application>().packageName, 0).versionName
-                }.getOrNull() ?: "1.4.2"
+                }.getOrNull() ?: "1.4.3"
                 val info = updateChecker.check(current)
                 updateCheck = if (info == null) {
                     UpdateCheckState(show = true, latest = current)
@@ -864,14 +864,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 } else ""
                 val history = chatMessages.dropLast(1)
                     .filter { it.role == "user" || it.role == "assistant" }
+                    .filterNot {
+                        it.role == "assistant" &&
+                            (it.content.contains("没有工具") || it.content.contains("无法直接") || it.content.contains("请手动"))
+                    }
                     .map { ChatTurn(it.role, it.content) }
                 autoSelectIfNeeded()
-                val raw = llm.chat(llmConfig(), buildChatSystemPrompt(now), history, userContent)
+                val systemPrompt = buildChatSystemPrompt(now)
+                var raw = llm.chat(llmConfig(), systemPrompt, history, userContent)
+                var json = runCatching { parseJsonObject(raw) }.getOrNull()
+                var actions = json?.let { parseActions(it) } ?: emptyList()
+                if (json == null || (actions.isEmpty() && looksLikeEditRequest(message))) {
+                    diag("格式重试", if (json == null) "首次输出不是 JSON" else "需要改日程但没有 actions")
+                    raw = llm.chat(
+                        llmConfig(),
+                        systemPrompt + "\n\n" + TOOL_REMINDER,
+                        history,
+                        userContent + "\n\n" + TOOL_REMINDER,
+                    )
+                    json = runCatching { parseJsonObject(raw) }.getOrNull()
+                    actions = json?.let { parseActions(it) } ?: emptyList()
+                }
                 if (autoApi) markApiSuccess()
                 diag("模型原始", raw)
-                val json = runCatching { parseJsonObject(raw) }.getOrNull()
                 var reply = json?.optString("reply")?.trim().orEmpty().ifBlank { raw.trim() }
-                val actions = json?.let { parseActions(it) } ?: emptyList()
                 val normalizedActions = normalizeActions(actions, message, relativeDate)
                 if (normalizedActions.isNotEmpty()) {
                     diag("解析操作", normalizedActions.joinToString("; ") { it.type + " " + it.id + " " + it.fields })
@@ -1068,11 +1084,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return results
     }
 
+    private fun looksLikeEditRequest(text: String): Boolean {
+        val keys = listOf(
+            "改", "设置", "设成", "删除", "删掉", "添加", "新增", "标记",
+            "完成", "清空", "开始时间", "截止时间", "应用修改", "没有工具", "帮我改", "工具",
+        )
+        return keys.any { text.contains(it) }
+    }
+
     private fun buildChatSystemPrompt(now: LocalDateTime): String {
         val custom = if (aiRequirements.isBlank()) "" else "\n\n用户附加的常驻要求：\n" + aiRequirements.take(2000)
         val eventsText = events.value.take(80).joinToString("\n") {
-            "- id=" + it.id + " | " + it.title + " | 开始=" + (it.startAt ?: "无") +
-                " | 截止=" + (it.deadlineAt ?: "无") + " | 地点=" + it.location +
+            "- id=" + it.id + " | " + it.title +
+                " | 开始=" + (it.startAt?.let(::formatFull) ?: "无") +
+                " | 截止=" + (it.deadlineAt?.let(::formatFull) ?: "无") +
+                " | 地点=" + it.location +
                 " | 分类=" + it.category + " | 已完成=" + it.done
         }.ifBlank { "（暂无日程）" }
         val nowText = now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm EEEE", Locale.CHINA))
@@ -1082,6 +1108,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             "\n今天=" + today + "，明天=" + today.plusDays(1) + "，后天=" + today.plusDays(2) +
             "\n相对日期必须使用上面的日期；不要使用训练数据里的年份/月份。" +
             "\n如果你具备联网搜索结果就使用；只有[联网搜索未返回结果]时才说这次没查到，不要说自己不能联网。" +
+            "\n你始终拥有 actions 工具。需要增删改日程时，必须在 JSON 的 actions 里执行；绝不能回答“没有工具”或让用户手动修改。" +
+            "\n每次都会附上完整日程列表；用户说“那条/上面/它的截止时间”时，直接从列表取对应 id 和已格式化的时间，不要用当前时间猜。" +
+            "\n每个回复只能输出一个 JSON；actions 可以为空，但不能把 actions 写进 reply 文字里。" +
             "\n\n现有日程：\n" + eventsText +
             "\n\n" + CHAT_ACTION_SCHEMA
     }
@@ -1307,6 +1336,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun exportIcs(context: Context): File = IcsExporter.writeToFile(context, events.value)
 }
 
+
+private const val TOOL_REMINDER = "【强制】只输出一个 JSON，不要输出 Markdown 或代码块。你始终拥有 actions 工具；需要增删改日程时必须在 actions 中使用现有 id 执行，禁止回答没有工具，禁止让用户手动修改。reply 只写简短说明，实际修改必须放在 actions。"
 
 private const val DEFAULT_PERSONA = """你是「校程」的日程助手，说话简洁、可靠，像一位细心的同学。
 你可以正常聊天、解释、给建议，也可以整理校园通知、网页内容和日程的增删改查。

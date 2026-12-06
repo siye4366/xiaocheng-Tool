@@ -70,7 +70,7 @@ class LlmClient {
         if (config.apiKey.isBlank()) throw IOException("未配置 API Key")
         val messages = org.json.JSONArray()
         messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
-        history.takeLast(12).forEach {
+        history.takeLast(16).forEach {
             messages.put(JSONObject().put("role", it.role).put("content", it.content))
         }
         messages.put(JSONObject().put("role", "user").put("content", userMessage))

@@ -149,6 +149,14 @@ private fun ClassicAiContent(vm: MainViewModel, modifier: Modifier = Modifier) {
     val ai = vm.aiState
     val update = vm.updateState
 
+    fun clearInputs() {
+        text = ""
+        url = ""
+        updateUrl = ""
+        query = ""
+        manualText = ""
+    }
+
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -220,15 +228,17 @@ private fun ClassicAiContent(vm: MainViewModel, modifier: Modifier = Modifier) {
                 ai.results,
                 ai.engine,
                 ai.sourceLabel,
-                onSaveAll = { vm.saveAllExtracted() },
-                onSaveOne = { vm.saveOne(it) },
+                onSaveAll = {
+                    vm.saveAllExtracted()
+                    if (vm.aiState.results.isEmpty()) clearInputs()
+                },
+                onSaveOne = {
+                    vm.saveOne(it)
+                    if (vm.aiState.results.isEmpty()) clearInputs()
+                },
                 onClear = {
                     vm.clearAiResult()
-                    text = ""
-                    url = ""
-                    updateUrl = ""
-                    query = ""
-                    manualText = ""
+                    clearInputs()
                 },
             )
         } else if (ai.loading && mode != 2) {
