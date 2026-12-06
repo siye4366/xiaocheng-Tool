@@ -162,6 +162,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var pendingDescriptions by mutableStateOf<List<String>>(emptyList())
         private set
 
+    // 经典版输入保存在 ViewModel 里，切换页面/模式后不会丢。
+    var classicMode by mutableStateOf(0)
+    var classicText by mutableStateOf("")
+    var classicUrl by mutableStateOf("")
+    var classicUpdateUrl by mutableStateOf("")
+    var classicQuery by mutableStateOf("")
+    var classicManualText by mutableStateOf("")
+
     val hasApiKey: Boolean
         get() = apiKey.isNotBlank() || (autoApi && apiProfiles.any { it.apiKey.isNotBlank() })
     val effectiveLocal: Boolean get() = !hasApiKey || useLocalEngine
@@ -669,7 +677,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val current = runCatching {
                     getApplication<Application>().packageManager
                         .getPackageInfo(getApplication<Application>().packageName, 0).versionName
-                }.getOrNull() ?: "1.4.3"
+                }.getOrNull() ?: "1.4.4"
                 val info = updateChecker.check(current)
                 updateCheck = if (info == null) {
                     UpdateCheckState(show = true, latest = current)
@@ -1274,6 +1282,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         chatMessages = emptyList()
         chatLoading = false
         chatError = null
+        classicMode = 0
+        classicText = ""
+        classicUrl = ""
+        classicUpdateUrl = ""
+        classicQuery = ""
+        classicManualText = ""
         pendingActions = emptyList()
         pendingDescriptions = emptyList()
         aiState = AiUiState()

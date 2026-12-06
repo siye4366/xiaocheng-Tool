@@ -140,12 +140,12 @@ private fun AiHeader(vm: MainViewModel) {
 
 @Composable
 private fun ClassicAiContent(vm: MainViewModel, modifier: Modifier = Modifier) {
-    var mode by remember { mutableIntStateOf(0) }
-    var text by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
-    var updateUrl by remember { mutableStateOf("") }
-    var query by remember { mutableStateOf("") }
-    var manualText by remember { mutableStateOf("") }
+    var mode by remember { mutableIntStateOf(vm.classicMode) }
+    var text by remember { mutableStateOf(vm.classicText) }
+    var url by remember { mutableStateOf(vm.classicUrl) }
+    var updateUrl by remember { mutableStateOf(vm.classicUpdateUrl) }
+    var query by remember { mutableStateOf(vm.classicQuery) }
+    var manualText by remember { mutableStateOf(vm.classicManualText) }
     val ai = vm.aiState
     val update = vm.updateState
 
@@ -155,6 +155,11 @@ private fun ClassicAiContent(vm: MainViewModel, modifier: Modifier = Modifier) {
         updateUrl = ""
         query = ""
         manualText = ""
+        vm.classicText = ""
+        vm.classicUrl = ""
+        vm.classicUpdateUrl = ""
+        vm.classicQuery = ""
+        vm.classicManualText = ""
     }
 
     Column(
@@ -164,6 +169,7 @@ private fun ClassicAiContent(vm: MainViewModel, modifier: Modifier = Modifier) {
     ) {
         SourceTabs(mode) {
             mode = it
+            vm.classicMode = it
             vm.clearAiNotice()
         }
         Spacer(Modifier.height(14.dp))
@@ -173,16 +179,21 @@ private fun ClassicAiContent(vm: MainViewModel, modifier: Modifier = Modifier) {
                 text = text,
                 onTextChange = {
                     text = it
+                    vm.classicText = it
                     vm.clearAiNotice()
                 },
                 loading = ai.loading,
                 onExtract = { vm.extractText(text) },
-                onExample = { text = EXAMPLE },
+                onExample = {
+                    text = EXAMPLE
+                    vm.classicText = EXAMPLE
+                },
             )
             1 -> LinkSource(
                 url = url,
                 onUrlChange = {
                     url = it
+                    vm.classicUrl = it
                     vm.clearAiNotice()
                 },
                 loading = ai.loading,
@@ -192,16 +203,19 @@ private fun ClassicAiContent(vm: MainViewModel, modifier: Modifier = Modifier) {
                 url = updateUrl,
                 onUrlChange = {
                     updateUrl = it
+                    vm.classicUpdateUrl = it
                     vm.clearAiNotice()
                 },
                 query = query,
                 onQueryChange = {
                     query = it
+                    vm.classicQuery = it
                     vm.clearAiNotice()
                 },
                 manualText = manualText,
                 onManualTextChange = {
                     manualText = it
+                    vm.classicManualText = it
                     vm.clearAiNotice()
                 },
                 loading = update.loading,
