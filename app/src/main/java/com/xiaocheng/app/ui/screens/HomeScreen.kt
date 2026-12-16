@@ -87,8 +87,7 @@ import com.xiaocheng.app.ui.theme.categoryColor
 import com.xiaocheng.app.util.deadlineCountdownText
 import com.xiaocheng.app.util.startCountdownText
 import com.xiaocheng.app.util.formatShortWithWeek
-import com.xiaocheng.app.util.greeting
-import com.xiaocheng.app.util.todayLabel
+import com.xiaocheng.app.util.todayLabelWithTime
 import kotlinx.coroutines.delay
 
 @Composable
@@ -170,7 +169,7 @@ fun HomeScreen(vm: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
         item {
-            HomeHeader(vm.userName, onAdd = { adding = true })
+            HomeHeader(now, onAdd = { adding = true })
         }
         item {
             Column {
@@ -187,7 +186,7 @@ fun HomeScreen(vm: MainViewModel) {
                 EmptyState(
                     icon = Icons.Filled.DateRange,
                     title = "还没有日程",
-                    subtitle = "去 AI 页粘贴一段群通知，或手动添加第一条安排。",
+                    subtitle = "去「抽取」页粘贴通知，或手动添加第一条安排。",
                     action = {
                         Button(
                             onClick = { adding = true },
@@ -398,18 +397,12 @@ private fun SelectionActions(
 }
 
 @Composable
-private fun HomeHeader(name: String, onAdd: () -> Unit) {
+private fun HomeHeader(now: Long, onAdd: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(greeting(), style = MaterialTheme.typography.labelMedium, color = Muted)
-                Spacer(Modifier.size(8.dp))
-                Text(todayLabel(), style = MaterialTheme.typography.labelSmall, color = Muted)
-            }
+            Text(todayLabelWithTime(now), style = MaterialTheme.typography.labelMedium, color = Muted)
             Spacer(Modifier.height(6.dp))
-            Text("把消息，变成日程。", style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(4.dp))
-            Text("你好，" + name, style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text("首页", style = MaterialTheme.typography.headlineMedium)
         }
         Box(
             modifier = Modifier

@@ -101,6 +101,8 @@ fun ProfileScreen(vm: MainViewModel) {
     val events by vm.events.collectAsState()
     val context = LocalContext.current
     var showName by remember { mutableStateOf(false) }
+    var showLogin by remember { mutableStateOf(false) }
+    var showFeedback by remember { mutableStateOf(false) }
     var showApi by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
@@ -164,17 +166,15 @@ fun ProfileScreen(vm: MainViewModel) {
     ) {
         Spacer(Modifier.height(12.dp))
         Text("个人", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(4.dp))
-        Text("让信息变成行动。", style = MaterialTheme.typography.bodySmall, color = Muted)
         Spacer(Modifier.height(16.dp))
 
-        ProfileCard(vm.userName, upcoming, done, events.size) { showName = true }
+        ProfileCard(vm.hasLogin, vm.loginSummary, upcoming, done, events.size) { showLogin = true }
 
         Spacer(Modifier.height(20.dp))
         SectionHeader("AI", -1, muted = false)
         SettingRow(
             icon = Icons.Filled.Build,
-            title = "AI 配置",
+            title = "API 配置",
             subtitle = if (vm.hasApiKey) "已配置 · " + vm.apiModel else "未配置",
             onClick = { showApi = true },
             accent = vm.hasApiKey,
@@ -187,7 +187,7 @@ fun ProfileScreen(vm: MainViewModel) {
         )
 
         Spacer(Modifier.height(18.dp))
-        SectionHeader("日程工具", -1, muted = false)
+        SectionHeader("其它", -1, muted = false)
         SettingRow(
             icon = Icons.Filled.DateRange,
             title = "导出 .ics 日历",
@@ -196,13 +196,11 @@ fun ProfileScreen(vm: MainViewModel) {
         )
         SettingRow(
             icon = Icons.Filled.Share,
-            title = "导入 / 导出",
+            title = "导入导出日程",
             subtitle = "选择日程，跨设备转移",
             onClick = { transferMode = "choose" },
         )
 
-        Spacer(Modifier.height(18.dp))
-        SectionHeader("数据管理", -1, muted = false)
         SettingRow(
             icon = Icons.Filled.Share,
             title = "导出诊断日志",
@@ -218,26 +216,26 @@ fun ProfileScreen(vm: MainViewModel) {
         )
 
         Spacer(Modifier.height(18.dp))
-        SectionHeader("更新", -1, muted = false)
+        SectionHeader("关于", -1, muted = false)
         SettingRow(
             icon = Icons.Filled.Refresh,
             title = if (vm.updateCheck.downloading) "检查更新（更新中）" else "检查更新",
             subtitle = if (vm.updateCheck.downloading) {
                 "下载 " + vm.updateCheck.downloadProgress + "%，点击查看"
             } else {
-                "当前 1.4.6"
+                "当前 1.5.0"
             },
             onClick = { vm.checkForUpdates() },
         )
-        Spacer(Modifier.height(30.dp))
-        Text(
-            "校程 · Campus to Action",
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.labelSmall,
-            color = Muted,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        SettingRow(
+            icon = Icons.Filled.Info,
+            title = "问题反馈",
+            subtitle = if (vm.hasLogin) "反馈 Bug 或建议" else "登录后可用",
+            onClick = {
+                if (vm.hasLogin) showFeedback = true else vm.hintLogin()
+            },
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(30.dp))
     }
 
     if (showName) {
@@ -260,6 +258,12 @@ fun ProfileScreen(vm: MainViewModel) {
     }
     if (vm.updateCheck.show) {
         UpdateCheckDialog(vm, context)
+    }
+    if (showLogin) {
+        LoginDialog(vm, onDismiss = { showLogin = false })
+    }
+    if (showFeedback && vm.hasLogin) {
+        FeedbackDialog(vm, onDismiss = { showFeedback = false })
     }
     when (transferMode) {
         "choose" -> TransferChoiceDialog(
@@ -320,7 +324,7 @@ fun ProfileScreen(vm: MainViewModel) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("清空全部数据？") },
-            text = { Text("日程、昵称、AI 配置、日志和缓存都会删除，恢复初始状态；此操作不可撤销。") },
+            text = { Text("日程、昵称、API 配置、日志和缓存都会删除，恢复初始状态；此操作不可撤销。") },
             confirmButton = {
                 TextButton(onClick = { vm.resetAllData(); confirmClear = false }) { Text("清空全部", color = Coral) }
             },
@@ -330,7 +334,14 @@ fun ProfileScreen(vm: MainViewModel) {
 }
 
 @Composable
-private fun ProfileCard(name: String, upcoming: Int, done: Int, total: Int, onEditName: () -> Unit) {
+private fun ProfileCard(
+    loggedIn: Boolean,
+    summary: String,
+    upcoming: Int,
+    done: Int,
+    total: Int,
+    onEditLogin: () -> Unit,
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -344,24 +355,28 @@ private fun ProfileCard(name: String, upcoming: Int, done: Int, total: Int, onEd
                     modifier = Modifier.size(56.dp).background(Paper.copy(alpha = 0.14f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        name.take(1),
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Paper,
-                    )
+                    Icon(Icons.Filled.Person, null, tint = Paper, modifier = Modifier.size(28.dp))
                 }
                 Spacer(Modifier.width(13.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(name, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Paper)
+                    Text(
+                        if (loggedIn) "已登录" else "未登录",
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Paper,
+                    )
                     Spacer(Modifier.height(2.dp))
-                    Text("校程 · 让信息变成行动", fontSize = 12.sp, color = Paper.copy(alpha = 0.66f))
+                    Text(
+                        if (loggedIn) summary else "仅用于问题反馈",
+                        fontSize = 12.sp,
+                        color = Paper.copy(alpha = 0.66f),
+                    )
                 }
                 Box(
-                    modifier = Modifier.size(34.dp).background(Paper.copy(alpha = 0.12f), CircleShape).clickable(onClick = onEditName),
+                    modifier = Modifier.size(34.dp).background(Paper.copy(alpha = 0.12f), CircleShape).clickable(onClick = onEditLogin),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Edit, "修改名字", tint = Paper, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Edit, "登录设置", tint = Paper, modifier = Modifier.size(16.dp))
                 }
             }
             Spacer(Modifier.height(22.dp))
@@ -500,7 +515,7 @@ private fun ApiDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     val selectedProvider = AiProviders.all.firstOrNull { it.id == selectedRecommended }
 
     AppSheet(
-        title = "AI 配置",
+        title = "API 配置",
         onDismiss = onDismiss,
         body = {
             Text("OpenAI 兼容，Key 只存本机。", style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -623,7 +638,7 @@ private fun ApiDialog(vm: MainViewModel, onDismiss: () -> Unit) {
             }
         },
         footer = {
-            TextButton(onClick = onDismiss) { Text("完成", color = Muted) }
+            TextButton(onClick = onDismiss) { Text("取消", color = Muted) }
             Spacer(Modifier.width(6.dp))
             Button(
                 onClick = {
@@ -672,7 +687,7 @@ private fun TransferChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("导入 / 导出") },
+        title = { Text("导入导出日程") },
         text = { Text("导出时选择要带走的日程；导入文件后也可以选择保存哪些。") },
         confirmButton = { TextButton(onClick = onExport) { Text("导出", color = Pine) } },
         dismissButton = { TextButton(onClick = onImport) { Text("导入", color = Pine) } },
@@ -798,7 +813,7 @@ private fun FeatureSettingsDialog(
                         }
                     }
                     Text(
-                        "经典：批量整理。综合：对话式助手。",
+                        "经典：快捷抽取。综合：对话式助手。",
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )
@@ -842,8 +857,18 @@ private fun FeatureSettingsDialog(
                         Text("修改后点「保存」生效。", style = MaterialTheme.typography.labelSmall, color = Muted)
                     }
 
-                    TextButton(onClick = { vm.testApi() }, enabled = vm.hasApiKey) {
-                        Text("测试当前 API", color = Pine)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { vm.testApi() }, enabled = vm.hasApiKey) {
+                            Text("测试当前 API", color = Pine)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        vm.apiTestMessage?.let { msg ->
+                            Text(
+                                msg,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (vm.apiTestOk) Pine else Coral,
+                            )
+                        }
                     }
                     Spacer(Modifier.height(6.dp))
                 }
@@ -892,6 +917,237 @@ private fun ModeOption(label: String, selected: Boolean, enabled: Boolean, onCli
 }
 
 @Composable
+private fun LoginDialog(vm: MainViewModel, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    fun openPage(url: String) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+    var editing by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var qqEmail by remember { mutableStateOf("") }
+    var qqCode by remember { mutableStateOf("") }
+    var ghUser by remember { mutableStateOf("") }
+    var ghToken by remember { mutableStateOf("") }
+
+    AppSheet(
+        title = "登录",
+        onDismiss = onDismiss,
+        body = {
+            Text("QQ 邮箱", style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (vm.loggedQq) vm.qqEmail else "未登录",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (vm.loggedQq) Ink else Muted,
+                )
+                if (vm.loggedQq) {
+                    TextButton(onClick = {
+                        vm.logoutQq()
+                        if (editing == "qq") editing = null
+                    }) { Text("退出", color = Muted) }
+                } else {
+                    TextButton(onClick = {
+                        editing = "qq"
+                        error = null
+                        openPage("https://mail.qq.com/")
+                    }) {
+                        Text("登录", color = Pine)
+                    }
+                }
+            }
+            if (!vm.loggedQq && editing == "qq") {
+                OutlinedTextField(
+                    value = qqEmail,
+                    onValueChange = { qqEmail = it },
+                    label = { Text("QQ 邮箱") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Pine, unfocusedBorderColor = Line, cursorColor = Pine),
+                )
+                OutlinedTextField(
+                    value = qqCode,
+                    onValueChange = { qqCode = it },
+                    label = { Text("授权码") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Pine, unfocusedBorderColor = Line, cursorColor = Pine),
+                )
+                Text("QQ 邮箱 → 设置 → 账户 → 开启 SMTP → 生成授权码。", style = MaterialTheme.typography.labelSmall, color = Muted)
+                TextButton(onClick = { openPage("https://mail.qq.com/") }) {
+                    Text("打开 QQ 邮箱", color = Pine, fontSize = 12.sp)
+                }
+                Button(
+                    onClick = {
+                        vm.loginQq(qqEmail, qqCode) { ok, msg ->
+                            if (ok) {
+                                qqCode = ""
+                                editing = null
+                                error = null
+                            } else {
+                                error = msg
+                            }
+                        }
+                    },
+                    enabled = !vm.authBusy,
+                    colors = ButtonDefaults.buttonColors(containerColor = Pine, contentColor = CardWhite),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text(if (vm.authBusy) "验证中…" else "登录") }
+            }
+
+            Text("GitHub", style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (vm.loggedGithub) vm.githubLogin else "未登录",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (vm.loggedGithub) Ink else Muted,
+                )
+                if (vm.loggedGithub) {
+                    TextButton(onClick = {
+                        vm.logoutGithub()
+                        if (editing == "github") editing = null
+                    }) { Text("退出", color = Muted) }
+                } else {
+                    TextButton(onClick = {
+                        editing = "github"
+                        error = null
+                        openPage("https://github.com/settings/tokens/new?scopes=public_repo&description=XiaoCheng")
+                    }) {
+                        Text("登录", color = Pine)
+                    }
+                }
+            }
+            if (!vm.loggedGithub && editing == "github") {
+                OutlinedTextField(
+                    value = ghUser,
+                    onValueChange = { ghUser = it },
+                    label = { Text("GitHub 用户名") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Pine, unfocusedBorderColor = Line, cursorColor = Pine),
+                )
+                OutlinedTextField(
+                    value = ghToken,
+                    onValueChange = { ghToken = it },
+                    label = { Text("Token") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Pine, unfocusedBorderColor = Line, cursorColor = Pine),
+                )
+                Text("GitHub → Settings → Developer settings → Tokens (classic) → 勾选 public_repo。", style = MaterialTheme.typography.labelSmall, color = Muted)
+                TextButton(onClick = {
+                    openPage("https://github.com/settings/tokens/new?scopes=public_repo&description=XiaoCheng")
+                }) {
+                    Text("打开 GitHub Token 页面", color = Pine, fontSize = 12.sp)
+                }
+                Button(
+                    onClick = {
+                        vm.loginGithub(ghUser, ghToken) { ok, msg ->
+                            if (ok) {
+                                ghToken = ""
+                                editing = null
+                                error = null
+                            } else {
+                                error = msg
+                            }
+                        }
+                    },
+                    enabled = !vm.authBusy,
+                    colors = ButtonDefaults.buttonColors(containerColor = Pine, contentColor = CardWhite),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text(if (vm.authBusy) "验证中…" else "登录") }
+            }
+            error?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = Coral)
+            }
+            Text("登录仅用于问题反馈，可不登录使用其它功能。", style = MaterialTheme.typography.labelSmall, color = Muted)
+        },
+        footer = {
+            TextButton(onClick = onDismiss) { Text("取消", color = Muted) }
+            Spacer(Modifier.width(6.dp))
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = Pine, contentColor = CardWhite),
+                shape = RoundedCornerShape(14.dp),
+            ) { Text("保存") }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FeedbackDialog(vm: MainViewModel, onDismiss: () -> Unit) {
+    val channels = vm.loggedChannels
+    var channelId by remember(channels) { mutableStateOf(channels.firstOrNull()?.id ?: "") }
+    var content by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AppSheet(
+        title = "问题反馈",
+        onDismiss = onDismiss,
+        body = {
+            Text("渠道", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                channels.forEach { channel ->
+                    ProviderChip(channel.label, channelId == channel.id) { channelId = channel.id }
+                }
+            }
+            Text("内容", style = MaterialTheme.typography.titleSmall)
+            OutlinedTextField(
+                value = content,
+                onValueChange = { content = it },
+                placeholder = { Text("描述遇到的问题或建议…") },
+                minLines = 5,
+                maxLines = 10,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Pine,
+                    unfocusedBorderColor = Line,
+                    focusedContainerColor = CardWhite,
+                    unfocusedContainerColor = CardWhite,
+                    cursorColor = Pine,
+                ),
+            )
+            Text("自动附带应用版本和机型。", style = MaterialTheme.typography.labelSmall, color = Muted)
+            error?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = Coral)
+            }
+        },
+        footer = {
+            TextButton(onClick = onDismiss) { Text("取消", color = Muted) }
+            Spacer(Modifier.width(6.dp))
+            Button(
+                onClick = {
+                    sending = true
+                    error = null
+                    vm.sendFeedback(channelId, content) { ok, msg ->
+                        sending = false
+                        if (ok) onDismiss() else error = msg
+                    }
+                },
+                enabled = content.isNotBlank() && channelId.isNotBlank() && !sending,
+                colors = ButtonDefaults.buttonColors(containerColor = Pine, contentColor = CardWhite),
+                shape = RoundedCornerShape(14.dp),
+            ) { Text(if (sending) "提交中…" else "提交") }
+        },
+    )
+}
+
+@Composable
 private fun UpdateCheckDialog(vm: MainViewModel, context: Context) {
     val state = vm.updateCheck
     val title = when {
@@ -919,13 +1175,13 @@ private fun UpdateCheckDialog(vm: MainViewModel, context: Context) {
                     state.checking -> Text("检查中…", color = Muted)
                     state.error != null -> Text(state.error, color = Coral)
                     state.isNew -> {
-                        Text("当前 1.4.6 → v" + (state.latest ?: ""), style = MaterialTheme.typography.bodyMedium)
+                        Text("当前 1.5.0 → v" + (state.latest ?: ""), style = MaterialTheme.typography.bodyMedium)
                         if (state.notes.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(state.notes.take(600), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                     }
-                    else -> Text("当前已是最新版本 " + (state.latest ?: "1.4.6") + "。")
+                    else -> Text("当前已是最新版本 " + (state.latest ?: "1.5.0") + "。")
                 }
             }
         },

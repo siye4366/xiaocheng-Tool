@@ -133,6 +133,15 @@ fun todayLabel(now: LocalDateTime = LocalDateTime.now()): String {
     return String.format("%d月%d日 · %s", d.monthValue, d.dayOfMonth, WEEK[d.dayOfWeek.value - 1])
 }
 
+/** 2026年12月17日 · 周四 00:41 */
+fun todayLabelWithTime(now: Long): String {
+    val t = toLocal(now)
+    return String.format(
+        "%d年%d月%d日 · %s %02d:%02d",
+        t.year, t.monthValue, t.dayOfMonth, WEEK[t.dayOfWeek.value - 1], t.hour, t.minute,
+    )
+}
+
 fun dateTimePreview(ms: Long?): String = if (ms == null) "未设置" else formatFull(ms)
 
 fun combine(date: LocalDate, hour: Int, minute: Int): Long =

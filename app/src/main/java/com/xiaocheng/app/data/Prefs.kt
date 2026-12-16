@@ -82,6 +82,22 @@ class Prefs(context: Context) {
         sp.edit().putString("api_profiles", arr.toString()).apply()
     }
 
+    var qqEmail: String
+        get() = sp.getString("qq_email", "") ?: ""
+        set(value) { sp.edit().putString("qq_email", value).apply() }
+
+    var qqAuthCode: String
+        get() = sp.getString("qq_auth_code", "") ?: ""
+        set(value) { sp.edit().putString("qq_auth_code", value).apply() }
+
+    var githubLogin: String
+        get() = sp.getString("github_login", "") ?: ""
+        set(value) { sp.edit().putString("github_login", value).apply() }
+
+    var githubToken: String
+        get() = sp.getString("github_token", "") ?: ""
+        set(value) { sp.edit().putString("github_token", value).apply() }
+
     var seeded: Boolean
         get() = sp.getBoolean("seeded", false)
         set(value) { sp.edit().putBoolean("seeded", value).apply() }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import com.xiaocheng.app.export.IcsExporter
 import com.xiaocheng.app.net.PageFetcher
 import androidx.core.content.FileProvider
 import com.xiaocheng.app.net.ApkUpdater
+import com.xiaocheng.app.net.FeedbackSender
 import com.xiaocheng.app.net.NetworkTime
 import com.xiaocheng.app.net.UpdateChecker
 import com.xiaocheng.app.net.WebSearch
@@ -99,6 +101,8 @@ data class UpdateCheckState(
     val isNew: Boolean = false,
 )
 
+data class LoginChannel(val id: String, val label: String, val account: String)
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val prefs = Prefs(app)
@@ -106,6 +110,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val fetcher = PageFetcher()
     private val llm = LlmClient()
     private val updateChecker = UpdateChecker()
+    private val feedbackSender = FeedbackSender()
     private val webSearch = WebSearch()
     private val networkTime = NetworkTime()
     private val apkUpdater = ApkUpdater()
@@ -151,6 +156,144 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var updateCheck by mutableStateOf(UpdateCheckState())
         private set
+    var apiTestMessage by mutableStateOf<String?>(null)
+        private set
+    var apiTestOk by mutableStateOf(false)
+        private set
+
+    var qqEmail by mutableStateOf(prefs.qqEmail)
+        private set
+    var githubLogin by mutableStateOf(prefs.githubLogin)
+        private set
+    private var qqAuthCode = prefs.qqAuthCode
+    private var githubToken = prefs.githubToken
+    var authBusy by mutableStateOf(false)
+        private set
+    var feedbackBusy by mutableStateOf(false)
+        private set
+
+    val loggedQq: Boolean get() = qqEmail.isNotBlank() && qqAuthCode.isNotBlank()
+    val loggedGithub: Boolean get() = githubLogin.isNotBlank() && githubToken.isNotBlank()
+    val loggedChannels: List<LoginChannel>
+        get() = buildList {
+            if (loggedQq) add(LoginChannel("qq", "QQ 邮箱", qqEmail))
+            if (loggedGithub) add(LoginChannel("github", "GitHub", githubLogin))
+        }
+    val hasLogin: Boolean get() = loggedChannels.isNotEmpty()
+    val loginSummary: String get() = loggedChannels.joinToString(" · ") { it.label }
+
+    fun hintLogin() {
+        toast = "先登录 QQ 邮箱或 GitHub"
+    }
+
+    fun loginQq(email: String, code: String, onDone: (Boolean, String) -> Unit) {
+        val e = email.trim()
+        val c = code.trim()
+        if (!e.contains("@" ) || c.isBlank()) {
+            onDone(false, "请填写 QQ 邮箱和授权码")
+            return
+        }
+        if (authBusy) return
+        authBusy = true
+        viewModelScope.launch {
+            try {
+                feedbackSender.verifyQq(e, c)
+                qqEmail = e
+                qqAuthCode = c
+                prefs.qqEmail = e
+                prefs.qqAuthCode = c
+                onDone(true, "登录成功")
+            } catch (e2: CancellationException) {
+                throw e2
+            } catch (e2: Exception) {
+                onDone(false, "登录失败：" + (e2.message ?: "未知错误").take(80))
+            } finally {
+                authBusy = false
+            }
+        }
+    }
+
+    fun loginGithub(username: String, token: String, onDone: (Boolean, String) -> Unit) {
+        val u = username.trim()
+        val t = token.trim()
+        if (u.isBlank() || t.isBlank()) {
+            onDone(false, "请填写 GitHub 用户名和 Token")
+            return
+        }
+        if (authBusy) return
+        authBusy = true
+        viewModelScope.launch {
+            try {
+                val login = feedbackSender.githubLogin(t)
+                githubLogin = login
+                githubToken = t
+                prefs.githubLogin = login
+                prefs.githubToken = t
+                onDone(true, "登录成功")
+            } catch (e2: CancellationException) {
+                throw e2
+            } catch (e2: Exception) {
+                onDone(false, "登录失败：" + (e2.message ?: "未知错误").take(80))
+            } finally {
+                authBusy = false
+            }
+        }
+    }
+
+    fun logoutQq() {
+        qqEmail = ""
+        qqAuthCode = ""
+        prefs.qqEmail = ""
+        prefs.qqAuthCode = ""
+    }
+
+    fun logoutGithub() {
+        githubLogin = ""
+        githubToken = ""
+        prefs.githubLogin = ""
+        prefs.githubToken = ""
+    }
+
+    fun sendFeedback(channelId: String, content: String, onDone: (Boolean, String) -> Unit) {
+        val text = content.trim()
+        if (text.isEmpty()) {
+            onDone(false, "先写反馈内容")
+            return
+        }
+        if (feedbackBusy) return
+        feedbackBusy = true
+        viewModelScope.launch {
+            try {
+                val app = getApplication<Application>()
+                val version = runCatching {
+                    app.packageManager.getPackageInfo(app.packageName, 0).versionName
+                }.getOrNull() ?: "unknown"
+                val body = text + "\n\n---\n应用：校程 " + version +
+                    "\n设备：" + Build.MANUFACTURER + " " + Build.MODEL +
+                    "\n系统：Android " + Build.VERSION.RELEASE
+                when (channelId) {
+                    "qq" -> {
+                        if (!loggedQq) throw IOException("QQ 邮箱未登录")
+                        feedbackSender.sendQq(qqEmail, qqAuthCode, "校程反馈", body)
+                    }
+                    "github" -> {
+                        if (!loggedGithub) throw IOException("GitHub 未登录")
+                        val first = text.lineSequence().firstOrNull().orEmpty().take(40)
+                        feedbackSender.sendGithub(githubToken, "[反馈] " + first, body)
+                    }
+                    else -> throw IOException("未知反馈渠道")
+                }
+                toast = "反馈已发送"
+                onDone(true, "反馈已发送")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onDone(false, "发送失败：" + (e.message ?: "未知错误").take(100))
+            } finally {
+                feedbackBusy = false
+            }
+        }
+    }
     private var updateDownloadJob: Job? = null
 
     var chatMessages by mutableStateOf<List<ChatMessage>>(emptyList())
@@ -373,7 +516,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun hintNoApi() {
-        toast = "还没有保存任何 API，先到 AI 配置添加"
+        toast = "还没有保存任何 API，先到 API 配置添加"
     }
 
     fun switchEngine(local: Boolean) {
@@ -659,19 +802,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun testApi() {
         if (!hasApiKey) {
-            toast = "先配置 API Key"
+            apiTestMessage = "未配置 API"
+            apiTestOk = false
             return
         }
+        apiTestMessage = null
         viewModelScope.launch {
             try {
                 autoSelectIfNeeded()
-                toast = llm.testConnection(llmConfig())
+                val started = SystemClock.elapsedRealtime()
+                llm.testConnection(llmConfig())
+                val ms = SystemClock.elapsedRealtime() - started
+                apiTestOk = true
+                apiTestMessage = "连接成功 · " + ms + "ms"
                 if (autoApi) markApiSuccess()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 markApiFailure(e.message)
-                toast = "连接失败：" + (e.message ?: "未知错误")
+                apiTestOk = false
+                apiTestMessage = "连接失败"
             }
         }
     }
@@ -687,7 +837,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val current = runCatching {
                     getApplication<Application>().packageManager
                         .getPackageInfo(getApplication<Application>().packageName, 0).versionName
-                }.getOrNull() ?: "1.4.6"
+                }.getOrNull() ?: "1.5.0"
                 val info = updateChecker.check(current)
                 updateCheck = if (info == null) {
                     UpdateCheckState(show = true, latest = current)
@@ -855,7 +1005,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         diag("用户", message)
         if (message.isEmpty()) return
         if (!hasApiKey) {
-            chatError = "请先在「个人 → AI 配置」里填写 API Key"
+            chatError = "请先在「个人 → API 配置」里填写 API Key"
             return
         }
         // 综合版始终使用 API；经典版的本地/大模型开关与这里无关。
@@ -1321,6 +1471,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         classicUpdateUrl = ""
         classicQuery = ""
         classicManualText = ""
+        qqEmail = ""
+        qqAuthCode = ""
+        githubLogin = ""
+        githubToken = ""
+        authBusy = false
+        feedbackBusy = false
         pendingActions = emptyList()
         pendingDescriptions = emptyList()
         aiState = AiUiState()

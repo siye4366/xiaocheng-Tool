@@ -66,7 +66,6 @@ import com.xiaocheng.app.data.ExtractedEvent
 import com.xiaocheng.app.data.NoticeItem
 import com.xiaocheng.app.ui.CategoryBadge
 import com.xiaocheng.app.ui.EngineChip
-import com.xiaocheng.app.ui.ScreenTitle
 import com.xiaocheng.app.ui.theme.Amber
 import com.xiaocheng.app.ui.theme.CardWhite
 import com.xiaocheng.app.ui.theme.Coral
@@ -109,7 +108,7 @@ fun AiScreen(vm: MainViewModel, bottomBarPadding: Dp = 0.dp) {
 private fun AiHeader(vm: MainViewModel) {
     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(8.dp))
-        ScreenTitle("AI 助手", "整理通知，或直接对话。")
+        Text("抽取", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             val apiOn = vm.hasApiKey && (vm.aiMode == "combined" || !vm.useLocalEngine)

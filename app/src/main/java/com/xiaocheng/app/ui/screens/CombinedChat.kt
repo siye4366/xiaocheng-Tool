@@ -253,10 +253,10 @@ private fun WelcomeCard(onPrompt: (String) -> Unit) {
         color = SoftPine,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("你好，我是校程的日程助手", style = MaterialTheme.typography.titleMedium, color = Pine)
+            Text("日程助手", style = MaterialTheme.typography.titleMedium, color = Pine)
             Spacer(Modifier.height(4.dp))
             Text(
-                "可以问安排，也可以让我改日程。",
+                "可以直接询问，或让我修改日程。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
