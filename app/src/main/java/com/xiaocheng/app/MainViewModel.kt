@@ -220,6 +220,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             onDone(false, "请填写 GitHub 用户名和 Token")
             return
         }
+        if (!t.startsWith("github_pat_")) {
+            onDone(false, "请使用 Fine-grained Token（github_pat_ 开头）")
+            return
+        }
         if (authBusy) return
         authBusy = true
         viewModelScope.launch {
@@ -260,6 +264,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             onDone(false, "先写反馈内容")
             return
         }
+        if (text.length < 10) {
+            onDone(false, "内容太短，请描述具体问题")
+            return
+        }
+        if (text.length > 2000) {
+            onDone(false, "内容过长，请控制在 2000 字内")
+            return
+        }
+        if (text.none { it.isLetterOrDigit() }) {
+            onDone(false, "请填写有意义的反馈内容")
+            return
+        }
+        val now = System.currentTimeMillis()
+        val times = runCatching {
+            val arr = JSONArray(prefs.feedbackTimes)
+            (0 until arr.length()).map { arr.optLong(it) }
+                .filter { now - it < 24 * 60 * 60 * 1000L }
+        }.getOrDefault(emptyList())
+        if (times.lastOrNull()?.let { now - it < 30_000L } == true) {
+            onDone(false, "提交过于频繁，请 30 秒后再试")
+            return
+        }
+        if (times.size >= 10) {
+            onDone(false, "今天提交次数过多，请明天再试")
+            return
+        }
+        val hash = text.hashCode().toString()
+        if (prefs.feedbackLastHash == hash && now - prefs.feedbackLastHashAt < 24 * 60 * 60 * 1000L) {
+            onDone(false, "相同内容已经提交过")
+            return
+        }
         if (feedbackBusy) return
         feedbackBusy = true
         viewModelScope.launch {
@@ -283,6 +318,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     else -> throw IOException("未知反馈渠道")
                 }
+                val updated = JSONArray()
+                (times + now).takeLast(20).forEach { updated.put(it) }
+                prefs.feedbackTimes = updated.toString()
+                prefs.feedbackLastHash = hash
+                prefs.feedbackLastHashAt = now
                 toast = "反馈已发送"
                 onDone(true, "反馈已发送")
             } catch (e: CancellationException) {

@@ -98,6 +98,18 @@ class Prefs(context: Context) {
         get() = sp.getString("github_token", "") ?: ""
         set(value) { sp.edit().putString("github_token", value).apply() }
 
+    var feedbackTimes: String
+        get() = sp.getString("feedback_times", "[]") ?: "[]"
+        set(value) { sp.edit().putString("feedback_times", value).apply() }
+
+    var feedbackLastHash: String
+        get() = sp.getString("feedback_last_hash", "") ?: ""
+        set(value) { sp.edit().putString("feedback_last_hash", value).apply() }
+
+    var feedbackLastHashAt: Long
+        get() = sp.getLong("feedback_last_hash_at", 0L)
+        set(value) { sp.edit().putLong("feedback_last_hash_at", value).apply() }
+
     var seeded: Boolean
         get() = sp.getBoolean("seeded", false)
         set(value) { sp.edit().putBoolean("seeded", value).apply() }

@@ -1122,7 +1122,7 @@ private fun FeedbackDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                     cursorColor = Pine,
                 ),
             )
-            Text("自动附带应用版本和机型。", style = MaterialTheme.typography.labelSmall, color = Muted)
+            Text("请描述具体问题；自动附带版本和机型。", style = MaterialTheme.typography.labelSmall, color = Muted)
             error?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = Coral)
             }

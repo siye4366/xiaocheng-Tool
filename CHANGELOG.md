@@ -6,6 +6,9 @@
 - 登录页跳转细粒度 Token 创建页，预填 Issues 权限
 - 登录验证改为检查目标仓库 Issues 访问权限
 - 提示用户只选择 xiaocheng-Tool 仓库及 Issues: Read and write
+- 只接受 github_pat_ 开头的 Fine-grained Token，拒绝 classic Token
+- 反馈内容最少 10 字、最多 2000 字；30 秒冷却、每天最多 10 条、24 小时内拒绝重复内容
+- GitHub 仓库 main 分支禁止强制推送和删除；开启现有用户交互限制
 
 ## 1.5.0（2026-12-17）
 
