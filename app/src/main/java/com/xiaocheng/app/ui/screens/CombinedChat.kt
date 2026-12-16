@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xiaocheng.app.ChatMessage
 import com.xiaocheng.app.MainViewModel
+import com.xiaocheng.app.data.ScheduleEvent
 import com.xiaocheng.app.ui.theme.Amber
 import com.xiaocheng.app.ui.theme.CardWhite
 import com.xiaocheng.app.ui.theme.Coral
@@ -60,7 +63,37 @@ import com.xiaocheng.app.ui.theme.SoftPine
 @Composable
 fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
     var input by remember { mutableStateOf("") }
+    var referenced by remember { mutableStateOf<ScheduleEvent?>(null) }
     val listState = rememberLazyListState()
+    val events by vm.events.collectAsState()
+    val now = System.currentTimeMillis()
+    val sortedEvents = remember(events, now) {
+        val today = events.filter { it.isActiveToday(now) }.sortedWith(
+            compareBy<ScheduleEvent>(
+                { it.sortTime(now) ?: Long.MAX_VALUE },
+                { if (it.sortIsDeadline(now)) 0 else 1 },
+                { it.title },
+            )
+        )
+        val upcoming = events.filter { !it.isOverdue(now) && !it.isActiveToday(now) }.sortedWith(
+            compareBy<ScheduleEvent>(
+                { it.sortTime(now) ?: Long.MAX_VALUE },
+                { if (it.sortIsDeadline(now)) 0 else 1 },
+                { it.title },
+            )
+        )
+        val expired = events.filter { it.isOverdue(now) }.sortedWith(
+            compareByDescending<ScheduleEvent> { it.sortTime(now) ?: Long.MIN_VALUE }
+                .thenBy { if (it.sortIsDeadline(now)) 0 else 1 }
+        )
+        today + upcoming + expired
+    }
+    val mentionStart = input.lastIndexOf('@')
+    val mentionQuery = if (mentionStart >= 0) input.substring(mentionStart + 1) else ""
+    val mentionActive = mentionStart >= 0 && !mentionQuery.contains(' ') && mentionQuery.length <= 20
+    val mentionEvents = if (mentionActive) {
+        sortedEvents.filter { mentionQuery.isBlank() || it.title.contains(mentionQuery, ignoreCase = true) }
+    } else emptyList()
 
     LaunchedEffect(vm.chatMessages.size, vm.chatLoading, vm.pendingActions.size) {
         if (vm.chatMessages.isNotEmpty()) {
@@ -92,7 +125,7 @@ fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (vm.chatMessages.isEmpty()) {
-                item { WelcomeCard { input = it } }
+                item { WelcomeCard { input = it; referenced = null } }
             }
             items(vm.chatMessages) { message -> ChatBubble(message) }
             if (vm.chatLoading) {
@@ -118,13 +151,30 @@ fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
             }
         }
 
+        if (mentionEvents.isNotEmpty()) {
+            MentionList(mentionEvents) { event ->
+                val before = input.substring(0, mentionStart)
+                input = before + "@" + event.title + " "
+                referenced = event
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        Text(
+            "输入 @ 引用日程，点名称选择",
+            style = MaterialTheme.typography.labelSmall,
+            color = Muted,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             OutlinedTextField(
                 value = input,
-                onValueChange = { input = it },
+                onValueChange = {
+                    input = it
+                    referenced = null
+                },
                 placeholder = { Text("问日程，或让我帮你改日程…", color = Muted, fontSize = 13.sp) },
                 modifier = Modifier.weight(1f),
                 maxLines = 4,
@@ -142,14 +192,40 @@ fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
                 onClick = {
                     val text = input.trim()
                     if (text.isNotEmpty() && !vm.chatLoading) {
-                        vm.sendChat(text)
+                        vm.sendChat(text, referenced?.id)
                         input = ""
+                        referenced = null
                     }
                 },
                 enabled = !vm.chatLoading && input.isNotBlank(),
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(Icons.Filled.Send, contentDescription = "发送", tint = if (input.isNotBlank()) Pine else Muted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MentionList(events: List<ScheduleEvent>, onPick: (ScheduleEvent) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = CardWhite,
+        border = BorderStroke(1.dp, Line.copy(alpha = 0.8f)),
+    ) {
+        LazyColumn(modifier = Modifier.padding(vertical = 4.dp)) {
+            items(events, key = { it.id }) { event ->
+                Text(
+                    event.title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(event) }
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink,
+                    maxLines = 1,
+                )
             }
         }
     }

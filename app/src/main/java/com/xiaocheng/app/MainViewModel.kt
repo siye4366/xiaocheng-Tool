@@ -370,6 +370,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         toast = "已删除当前 API 配置"
     }
 
+    fun hintNoApi() {
+        toast = "还没有保存任何 API，先到 AI 配置添加"
+    }
+
     fun switchEngine(local: Boolean) {
         if (local && !hasApiKey) {
             toast = "还没有配置 API，只能使用本地规则"
@@ -677,7 +681,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val current = runCatching {
                     getApplication<Application>().packageManager
                         .getPackageInfo(getApplication<Application>().packageName, 0).versionName
-                }.getOrNull() ?: "1.4.4"
+                }.getOrNull() ?: "1.4.5"
                 val info = updateChecker.check(current)
                 updateCheck = if (info == null) {
                     UpdateCheckState(show = true, latest = current)
@@ -820,8 +824,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return file
     }
 
-    fun sendChat(text: String) {
+    fun sendChat(text: String, referenceId: String? = null) {
         val message = text.trim()
+        val reference = referenceId?.let { id -> events.value.firstOrNull { it.id == id } }
         diag("用户", message)
         if (message.isEmpty()) return
         if (!hasApiKey) {
@@ -870,6 +875,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 } else message + dateHint + searchContext + if (needSearch && searchContext.isBlank()) {
                     "\n\n[联网搜索未返回结果]"
                 } else ""
+                val userContentWithRef = userContent + (reference?.let {
+                    "\n\n[用户引用的日程：id=" + it.id + " | 标题=" + it.title + "]"
+                } ?: "")
                 val history = chatMessages.dropLast(1)
                     .filter { it.role == "user" || it.role == "assistant" }
                     .filterNot {
@@ -879,7 +887,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     .map { ChatTurn(it.role, it.content) }
                 autoSelectIfNeeded()
                 val systemPrompt = buildChatSystemPrompt(now)
-                var raw = llm.chat(llmConfig(), systemPrompt, history, userContent)
+                var raw = llm.chat(llmConfig(), systemPrompt, history, userContentWithRef)
                 var json = runCatching { parseJsonObject(raw) }.getOrNull()
                 var actions = json?.let { parseActions(it) } ?: emptyList()
                 if (json == null || (actions.isEmpty() && looksLikeEditRequest(message))) {
@@ -888,7 +896,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         llmConfig(),
                         systemPrompt + "\n\n" + TOOL_REMINDER,
                         history,
-                        userContent + "\n\n" + TOOL_REMINDER,
+                        userContentWithRef + "\n\n" + TOOL_REMINDER,
                     )
                     json = runCatching { parseJsonObject(raw) }.getOrNull()
                     actions = json?.let { parseActions(it) } ?: emptyList()

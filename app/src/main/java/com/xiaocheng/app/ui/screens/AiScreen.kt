@@ -119,7 +119,7 @@ private fun AiHeader(vm: MainViewModel) {
             if (vm.aiMode != "combined") {
                 Spacer(Modifier.weight(1f))
                 Text(
-                    if (apiOn) "大模型" else "本地规则",
+                    if (apiOn) "本地规则" else "大模型",
                     style = MaterialTheme.typography.labelMedium,
                     color = Muted,
                 )
@@ -127,10 +127,13 @@ private fun AiHeader(vm: MainViewModel) {
                 Switch(
                     checked = apiOn,
                     onCheckedChange = {
-                        vm.clearAiNotice()
-                        vm.switchEngine(!it)
+                        if (!vm.hasApiKey) {
+                            vm.hintNoApi()
+                        } else {
+                            vm.clearAiNotice()
+                            vm.switchEngine(!it)
+                        }
                     },
-                    enabled = vm.hasApiKey,
                 )
             }
         }

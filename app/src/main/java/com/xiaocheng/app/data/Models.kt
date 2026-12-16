@@ -48,11 +48,13 @@ data class ScheduleEvent(
         if (isExpired(now)) return false
         val zone = ZoneId.systemDefault()
         val day = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        val dayStart = day.atStartOfDay(zone).toInstant().toEpochMilli()
-        val nextDay = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val s = startAt ?: deadlineAt ?: return false
-        val e = deadlineAt ?: startAt ?: return false
-        return s < nextDay && e >= dayStart
+        val startToday = startAt?.let {
+            Instant.ofEpochMilli(it).atZone(zone).toLocalDate() == day
+        } == true
+        val deadlineToday = deadlineAt?.let {
+            Instant.ofEpochMilli(it).atZone(zone).toLocalDate() == day
+        } == true
+        return startToday || deadlineToday
     }
 
     /** 未到期时取最近的未来时间；已到期时取最近的过去时间。 */
