@@ -13,8 +13,8 @@ android {
         applicationId = "com.xiaocheng.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10405
-        versionName = "1.4.5"
+        versionCode = 10406
+        versionName = "1.4.6"
         vectorDrawables { useSupportLibrary = true }
         resourceConfigurations += listOf("zh")
     }

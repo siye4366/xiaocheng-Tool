@@ -221,8 +221,12 @@ fun ProfileScreen(vm: MainViewModel) {
         SectionHeader("更新", -1, muted = false)
         SettingRow(
             icon = Icons.Filled.Refresh,
-            title = "检查更新",
-            subtitle = "当前 1.4.5",
+            title = if (vm.updateCheck.downloading) "检查更新（更新中）" else "检查更新",
+            subtitle = if (vm.updateCheck.downloading) {
+                "下载 " + vm.updateCheck.downloadProgress + "%，点击查看"
+            } else {
+                "当前 1.4.6"
+            },
             onClick = { vm.checkForUpdates() },
         )
         Spacer(Modifier.height(30.dp))
@@ -915,13 +919,13 @@ private fun UpdateCheckDialog(vm: MainViewModel, context: Context) {
                     state.checking -> Text("检查中…", color = Muted)
                     state.error != null -> Text(state.error, color = Coral)
                     state.isNew -> {
-                        Text("当前 1.4.5 → v" + (state.latest ?: ""), style = MaterialTheme.typography.bodyMedium)
+                        Text("当前 1.4.6 → v" + (state.latest ?: ""), style = MaterialTheme.typography.bodyMedium)
                         if (state.notes.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(state.notes.take(600), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                     }
-                    else -> Text("当前已是最新版本 " + (state.latest ?: "1.4.5") + "。")
+                    else -> Text("当前已是最新版本 " + (state.latest ?: "1.4.6") + "。")
                 }
             }
         },

@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xiaocheng.app.MainViewModel
@@ -87,7 +88,7 @@ private const val EXAMPLE = "【讲座通知】人工智能前沿讲座\n" +
     "报名链接：https://example.com/ai-lecture"
 
 @Composable
-fun AiScreen(vm: MainViewModel) {
+fun AiScreen(vm: MainViewModel, bottomBarPadding: Dp = 0.dp) {
     LaunchedEffect(vm.aiMode) { vm.clearAiNotice() }
     Column(
         modifier = Modifier
@@ -99,7 +100,7 @@ fun AiScreen(vm: MainViewModel) {
         if (vm.aiMode == "combined" && vm.hasApiKey) {
             CombinedChat(vm, Modifier.weight(1f))
         } else {
-            ClassicAiContent(vm, Modifier.weight(1f))
+            ClassicAiContent(vm, Modifier.weight(1f).padding(bottom = bottomBarPadding))
         }
     }
 }

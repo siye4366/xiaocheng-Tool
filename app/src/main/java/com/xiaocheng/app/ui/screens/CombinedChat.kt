@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,7 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xiaocheng.app.ChatMessage
@@ -62,7 +67,7 @@ import com.xiaocheng.app.ui.theme.SoftPine
 
 @Composable
 fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
-    var input by remember { mutableStateOf("") }
+    var input by remember { mutableStateOf(TextFieldValue("")) }
     var referenced by remember { mutableStateOf<ScheduleEvent?>(null) }
     val listState = rememberLazyListState()
     val events by vm.events.collectAsState()
@@ -88,8 +93,10 @@ fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
         )
         today + upcoming + expired
     }
-    val mentionStart = input.lastIndexOf('@')
-    val mentionQuery = if (mentionStart >= 0) input.substring(mentionStart + 1) else ""
+    val inputText = input.text
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val mentionStart = inputText.lastIndexOf('@')
+    val mentionQuery = if (mentionStart >= 0) inputText.substring(mentionStart + 1) else ""
     val mentionActive = mentionStart >= 0 && !mentionQuery.contains(' ') && mentionQuery.length <= 20
     val mentionEvents = if (mentionActive) {
         sortedEvents.filter { mentionQuery.isBlank() || it.title.contains(mentionQuery, ignoreCase = true) }
@@ -125,7 +132,7 @@ fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (vm.chatMessages.isEmpty()) {
-                item { WelcomeCard { input = it; referenced = null } }
+                item { WelcomeCard { input = TextFieldValue(it); referenced = null } }
             }
             items(vm.chatMessages) { message -> ChatBubble(message) }
             if (vm.chatLoading) {
@@ -151,20 +158,6 @@ fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
             }
         }
 
-        if (mentionEvents.isNotEmpty()) {
-            MentionList(mentionEvents) { event ->
-                val before = input.substring(0, mentionStart)
-                input = before + "@" + event.title + " "
-                referenced = event
-            }
-            Spacer(Modifier.height(6.dp))
-        }
-        Text(
-            "输入 @ 引用日程，点名称选择",
-            style = MaterialTheme.typography.labelSmall,
-            color = Muted,
-            modifier = Modifier.padding(bottom = 4.dp),
-        )
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             verticalAlignment = Alignment.Bottom,
@@ -190,26 +183,47 @@ fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
             Spacer(Modifier.width(8.dp))
             IconButton(
                 onClick = {
-                    val text = input.trim()
+                    val text = input.text.trim()
                     if (text.isNotEmpty() && !vm.chatLoading) {
                         vm.sendChat(text, referenced?.id)
-                        input = ""
+                        input = TextFieldValue("")
                         referenced = null
                     }
                 },
-                enabled = !vm.chatLoading && input.isNotBlank(),
+                enabled = !vm.chatLoading && input.text.isNotBlank(),
                 modifier = Modifier.size(48.dp),
             ) {
-                Icon(Icons.Filled.Send, contentDescription = "发送", tint = if (input.isNotBlank()) Pine else Muted)
+                Icon(Icons.Filled.Send, contentDescription = "发送", tint = if (input.text.isNotBlank()) Pine else Muted)
+            }
+        }
+        // 固定高度的底部区域：提示和 @ 列表都放在这里，出现/消失不会挤压输入框。
+        Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (imeVisible) {
+                    Text(
+                        "输入 @ 引用日程",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Muted,
+                        modifier = Modifier.padding(start = 2.dp, top = 2.dp, bottom = 4.dp),
+                    )
+                }
+                if (mentionEvents.isNotEmpty()) {
+                    MentionList(mentionEvents, Modifier.fillMaxWidth().height(80.dp)) { event ->
+                        val before = inputText.substring(0, mentionStart)
+                        val newText = before + "@" + event.title + " "
+                        input = TextFieldValue(newText, selection = TextRange(newText.length))
+                        referenced = event
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MentionList(events: List<ScheduleEvent>, onPick: (ScheduleEvent) -> Unit) {
+private fun MentionList(events: List<ScheduleEvent>, modifier: Modifier = Modifier, onPick: (ScheduleEvent) -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
+        modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         color = CardWhite,
         border = BorderStroke(1.dp, Line.copy(alpha = 0.8f)),

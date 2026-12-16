@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,8 +67,6 @@ fun XiaoChengApp(vm: MainViewModel) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
-    val density = LocalDensity.current
-    val imeBottom = WindowInsets.ime.getBottom(density)
 
     ClearFocusOnKeyboardHidden()
 
@@ -101,15 +97,16 @@ fun XiaoChengApp(vm: MainViewModel) {
             }
         },
     ) { padding ->
+        val bottomBarHeight = padding.calculateBottomPadding()
         HorizontalPager(
             state = pager,
             userScrollEnabled = false,
-            modifier = Modifier.fillMaxSize().padding(bottom = if (imeBottom > 0) 0.dp else padding.calculateBottomPadding()),
+            modifier = Modifier.fillMaxSize(),
         ) { page ->
             when (page) {
-                0 -> HomeScreen(vm)
-                1 -> AiScreen(vm)
-                else -> ProfileScreen(vm)
+                0 -> Box(Modifier.fillMaxSize().padding(bottom = bottomBarHeight)) { HomeScreen(vm) }
+                1 -> AiScreen(vm, bottomBarHeight)
+                else -> Box(Modifier.fillMaxSize().padding(bottom = bottomBarHeight)) { ProfileScreen(vm) }
             }
         }
     }

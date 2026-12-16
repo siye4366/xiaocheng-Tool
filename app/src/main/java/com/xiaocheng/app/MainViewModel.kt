@@ -32,6 +32,7 @@ import com.xiaocheng.app.net.WebSearch
 import com.xiaocheng.app.util.formatFull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -150,6 +151,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var updateCheck by mutableStateOf(UpdateCheckState())
         private set
+    private var updateDownloadJob: Job? = null
 
     var chatMessages by mutableStateOf<List<ChatMessage>>(emptyList())
         private set
@@ -675,13 +677,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun checkForUpdates() {
+        if (updateDownloadJob?.isActive == true) {
+            updateCheck = updateCheck.copy(show = true)
+            return
+        }
         updateCheck = UpdateCheckState(show = true, checking = true)
         viewModelScope.launch {
             try {
                 val current = runCatching {
                     getApplication<Application>().packageManager
                         .getPackageInfo(getApplication<Application>().packageName, 0).versionName
-                }.getOrNull() ?: "1.4.5"
+                }.getOrNull() ?: "1.4.6"
                 val info = updateChecker.check(current)
                 updateCheck = if (info == null) {
                     UpdateCheckState(show = true, latest = current)
@@ -704,12 +710,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun dismissUpdateCheck() {
-        updateCheck = UpdateCheckState()
+        updateCheck = updateCheck.copy(show = false)
     }
 
     fun downloadUpdate(context: Context) {
+        if (updateDownloadJob?.isActive == true) {
+            updateCheck = updateCheck.copy(show = true)
+            return
+        }
         val state = updateCheck
-        if (state.downloading || state.apkUrl.isBlank()) return
+        if (state.apkUrl.isBlank()) return
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
             runCatching {
                 context.startActivity(
@@ -720,16 +730,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             toast = "请先允许安装未知应用"
             return
         }
-        updateCheck = state.copy(downloading = true, downloadProgress = 0, error = null)
-        viewModelScope.launch {
+        val appContext = context.applicationContext
+        updateCheck = state.copy(show = true, downloading = true, downloadProgress = 0, error = null)
+        updateDownloadJob = viewModelScope.launch {
             try {
                 diag("更新", "开始下载 " + state.apkUrl + "，目标版本 " + state.latest)
-                val file = apkUpdater.download(context, state.apkUrl, state.latest.orEmpty()) { progress ->
+                val file = apkUpdater.download(appContext, state.apkUrl, state.latest.orEmpty()) { progress ->
                     viewModelScope.launch(Dispatchers.Main) {
                         updateCheck = updateCheck.copy(downloadProgress = progress)
                     }
                 }
-                val info = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+                val info = appContext.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
                 val downloaded = info?.versionName
                 if (!state.latest.isNullOrBlank() && downloaded != state.latest) {
                     diag("更新", "下载版本不匹配：期望 " + state.latest + "，实际 " + downloaded)
@@ -737,20 +748,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     throw IOException("下载到的安装包版本是 " + (downloaded ?: "未知") + "，不是 " + state.latest)
                 }
                 diag("更新", "下载完成，版本 " + downloaded)
-                val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+                val uri = FileProvider.getUriForFile(appContext, appContext.packageName + ".fileprovider", file)
                 val install = Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "application/vnd.android.package-archive")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(install)
+                appContext.startActivity(install)
+                updateDownloadJob = null
                 updateCheck = UpdateCheckState()
             } catch (e: CancellationException) {
+                cleanupUpdateFiles(appContext)
+                updateDownloadJob = null
                 throw e
             } catch (e: Exception) {
+                cleanupUpdateFiles(appContext)
+                updateDownloadJob = null
                 updateCheck = updateCheck.copy(
+                    show = true,
                     downloading = false,
                     error = "下载失败：" + (e.message ?: "未知错误"),
                 )
+            }
+        }
+    }
+
+    private fun cleanupUpdateFiles(context: Context) {
+        runCatching {
+            context.cacheDir.listFiles()?.forEach { file ->
+                if (file.name.startsWith("xiaocheng-update")) file.delete()
             }
         }
     }
