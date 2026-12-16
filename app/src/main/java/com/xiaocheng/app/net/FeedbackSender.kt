@@ -103,17 +103,19 @@ class FeedbackSender {
         }
     }
 
-    suspend fun githubLogin(token: String): String = withContext(Dispatchers.IO) {
+    suspend fun verifyGithub(token: String) = withContext(Dispatchers.IO) {
         val req = Request.Builder()
-            .url("https://api.github.com/user")
+            .url("https://api.github.com/repos/siye4366/xiaocheng-Tool/issues?per_page=1")
             .header("Authorization", "Bearer " + token.trim())
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "XiaoCheng-Android")
             .build()
         http.newCall(req).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
-            if (!resp.isSuccessful) throw IOException("GitHub 登录失败（" + resp.code + "）")
-            JSONObject(body).optString("login").ifBlank { throw IOException("GitHub 返回空用户名") }
+            if (!resp.isSuccessful) {
+                val msg = runCatching { JSONObject(body).optString("message") }.getOrNull().orEmpty()
+                throw IOException("GitHub Token 无法访问该仓库 Issues（" + resp.code + "）" + if (msg.isBlank()) "" else "：" + msg)
+            }
         }
     }
 

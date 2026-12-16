@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.5.1（2026-12-17）
+
+- GitHub 反馈改为 Fine-grained Token
+- 登录页跳转细粒度 Token 创建页，预填 Issues 权限
+- 登录验证改为检查目标仓库 Issues 访问权限
+- 提示用户只选择 xiaocheng-Tool 仓库及 Issues: Read and write
+
 ## 1.5.0（2026-12-17）
 
 - 首页/抽取/个人三大界面标题和日期文案统一精简

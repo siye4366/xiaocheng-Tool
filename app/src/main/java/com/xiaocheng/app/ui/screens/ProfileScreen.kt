@@ -223,7 +223,7 @@ fun ProfileScreen(vm: MainViewModel) {
             subtitle = if (vm.updateCheck.downloading) {
                 "下载 " + vm.updateCheck.downloadProgress + "%，点击查看"
             } else {
-                "当前 1.5.0"
+                "当前 1.5.1"
             },
             onClick = { vm.checkForUpdates() },
         )
@@ -1017,7 +1017,7 @@ private fun LoginDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                     TextButton(onClick = {
                         editing = "github"
                         error = null
-                        openPage("https://github.com/settings/tokens/new?scopes=public_repo&description=XiaoCheng")
+                        openPage("https://github.com/settings/personal-access-tokens/new?name=XiaoCheng+Feedback&description=Only+issues+for+xiaocheng-Tool&target_name=siye4366&expires_in=30&issues=write&metadata=read")
                     }) {
                         Text("登录", color = Pine)
                     }
@@ -1036,16 +1036,16 @@ private fun LoginDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                 OutlinedTextField(
                     value = ghToken,
                     onValueChange = { ghToken = it },
-                    label = { Text("Token") },
+                    label = { Text("Fine-grained Token") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Pine, unfocusedBorderColor = Line, cursorColor = Pine),
                 )
-                Text("GitHub → Settings → Developer settings → Tokens (classic) → 勾选 public_repo。", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Text("Fine-grained Token → 只选 xiaocheng-Tool → Issues: Read and write。", style = MaterialTheme.typography.labelSmall, color = Muted)
                 TextButton(onClick = {
-                    openPage("https://github.com/settings/tokens/new?scopes=public_repo&description=XiaoCheng")
+                    openPage("https://github.com/settings/personal-access-tokens/new?name=XiaoCheng+Feedback&description=Only+issues+for+xiaocheng-Tool&target_name=siye4366&expires_in=30&issues=write&metadata=read")
                 }) {
                     Text("打开 GitHub Token 页面", color = Pine, fontSize = 12.sp)
                 }
@@ -1175,13 +1175,13 @@ private fun UpdateCheckDialog(vm: MainViewModel, context: Context) {
                     state.checking -> Text("检查中…", color = Muted)
                     state.error != null -> Text(state.error, color = Coral)
                     state.isNew -> {
-                        Text("当前 1.5.0 → v" + (state.latest ?: ""), style = MaterialTheme.typography.bodyMedium)
+                        Text("当前 1.5.1 → v" + (state.latest ?: ""), style = MaterialTheme.typography.bodyMedium)
                         if (state.notes.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(state.notes.take(600), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                     }
-                    else -> Text("当前已是最新版本 " + (state.latest ?: "1.5.0") + "。")
+                    else -> Text("当前已是最新版本 " + (state.latest ?: "1.5.1") + "。")
                 }
             }
         },

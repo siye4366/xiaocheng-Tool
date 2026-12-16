@@ -224,10 +224,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         authBusy = true
         viewModelScope.launch {
             try {
-                val login = feedbackSender.githubLogin(t)
-                githubLogin = login
+                feedbackSender.verifyGithub(t)
+                githubLogin = u
                 githubToken = t
-                prefs.githubLogin = login
+                prefs.githubLogin = u
                 prefs.githubToken = t
                 onDone(true, "登录成功")
             } catch (e2: CancellationException) {
@@ -837,7 +837,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val current = runCatching {
                     getApplication<Application>().packageManager
                         .getPackageInfo(getApplication<Application>().packageName, 0).versionName
-                }.getOrNull() ?: "1.5.0"
+                }.getOrNull() ?: "1.5.1"
                 val info = updateChecker.check(current)
                 updateCheck = if (info == null) {
                     UpdateCheckState(show = true, latest = current)

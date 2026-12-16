@@ -1,27 +1,22 @@
-# 校程 v1.5.0
+# 校程 v1.5.1
 
 发布日期：2026-12-17  
-versionCode：10500  
-安装包：xiaocheng-v1.5.0.apk
+versionCode：10501  
+安装包：xiaocheng-v1.5.1.apk
 
 ## 更新
 
-- 三大界面标题改为“首页 / 抽取 / 个人”，删除多余问候和标语
-- 首页顶部显示实时年月日、星期和时间
-- 个人卡片显示登录状态，支持 QQ 邮箱和 GitHub 同时登录
-- 登录可跳转 QQ 邮箱/GitHub Token 页面，凭据只保存在本机
-- “AI 配置”改为“API 配置”，测试连接显示成功/失败和延迟
-- “日程工具”“数据管理”合并为“其它”，“更新”改为“关于”
-- 新增问题反馈：登录后可选择渠道自动发送
-- QQ 反馈走 SMTP，GitHub 反馈创建公开 Issue
-- 登录/反馈界面统一为功能设置同款卡片风格
+- GitHub 反馈改用 Fine-grained Token，避免 classic public_repo 权限过大
+- 登录按钮打开细粒度 Token 页面，预填 Issues 权限
+- Token 验证改为检查目标仓库 Issues 访问
+- 用户需只选择 xiaocheng-Tool 仓库并授予 Issues: Read and write
 
 ## 兼容
 
 - Android 8.0（API 26）及以上
 - 包名 com.xiaocheng.app
-- 可直接覆盖安装 1.4.6
+- 可直接覆盖安装 1.5.0
 
 ## 校验
 
-APK SHA-256：b403ab71353c3cdbae3c469df9c8c11927a16ce739e810d29828b40418063c41
+APK SHA-256：b1aeaccee9f877e961b61d69721f32ef9c59e40b1c3b0397481a387f360319ca
