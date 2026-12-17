@@ -183,7 +183,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val loginSummary: String get() = loggedChannels.joinToString(" · ") { it.label }
 
     fun hintLogin() {
-        toast = "先登录 QQ 邮箱或 GitHub"
+        toast = "请先登录"
     }
 
     fun loginQq(email: String, code: String, onDone: (Boolean, String) -> Unit) {

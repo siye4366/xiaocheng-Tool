@@ -230,7 +230,7 @@ fun ProfileScreen(vm: MainViewModel) {
         SettingRow(
             icon = Icons.Filled.Info,
             title = "问题反馈",
-            subtitle = if (vm.hasLogin) "反馈 Bug 或建议" else "登录后可用",
+            subtitle = if (vm.hasLogin) "反馈 Bug 或建议" else "请先登录",
             onClick = {
                 if (vm.hasLogin) showFeedback = true else vm.hintLogin()
             },
@@ -952,7 +952,6 @@ private fun LoginDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                     TextButton(onClick = {
                         editing = "qq"
                         error = null
-                        openPage("https://mail.qq.com/")
                     }) {
                         Text("登录", color = Pine)
                     }
@@ -1017,7 +1016,6 @@ private fun LoginDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                     TextButton(onClick = {
                         editing = "github"
                         error = null
-                        openPage("https://github.com/settings/personal-access-tokens/new?name=XiaoCheng+Feedback&description=Only+issues+for+xiaocheng-Tool&target_name=siye4366&expires_in=30&issues=write&metadata=read")
                     }) {
                         Text("登录", color = Pine)
                     }

@@ -13,6 +13,8 @@ versionCode：10501
 - App 只接受 github_pat_ 开头的 Fine-grained Token，拒绝 classic Token
 - 反馈限制：10-2000 字、30 秒冷却、每天最多 10 条、24 小时内拒绝重复
 - GitHub 主分支已加保护，禁止强制推送和删除；开启交互限制
+- 登录按钮不再自动跳网页，保留手动打开入口
+- 未登录点击问题反馈提示“请先登录”
 
 ## 兼容
 
@@ -22,4 +24,4 @@ versionCode：10501
 
 ## 校验
 
-APK SHA-256：ff7d330a86484fd4cb4dccffe38a5f337b3d8a6ad68b1657244dfab19a957dcd
+APK SHA-256：35b8532b771d7570f37468e1b554c9c2f23366b97f4487eaa7b813c6f375fcae
