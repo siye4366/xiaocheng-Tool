@@ -207,7 +207,7 @@ fun CombinedChat(vm: MainViewModel, modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(start = 2.dp, top = 2.dp, bottom = 4.dp),
                     )
                 }
-                if (mentionEvents.isNotEmpty()) {
+                if (imeVisible && mentionEvents.isNotEmpty()) {
                     MentionList(mentionEvents, Modifier.fillMaxWidth().height(80.dp)) { event ->
                         val before = inputText.substring(0, mentionStart)
                         val newText = before + "@" + event.title + " "

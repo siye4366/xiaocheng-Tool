@@ -115,7 +115,7 @@ fun XiaoChengApp(vm: MainViewModel) {
 
 @Composable
 private fun XcBottomBar(selected: Int, onSelect: (Int) -> Unit) {
-    val tabs = listOf(TabItem("首页", 0), TabItem("AI", 1), TabItem("个人", 2))
+    val tabs = listOf(TabItem("首页", 0), TabItem("抽取", 1), TabItem("个人", 2))
     Box(
         modifier = Modifier
             .fillMaxWidth()
